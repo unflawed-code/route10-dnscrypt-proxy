@@ -3,9 +3,9 @@
 
 [dnscrypt]
 # The version of DNSCrypt-Proxy to install.
-version = "2.1.20"
+version = "2.1.21"
 # The official download URL for the ARM64 Linux binary.
-download_url = "https://github.com/DNSCrypt/dnscrypt-proxy/releases/download/2.1.20/dnscrypt-proxy-linux_arm64-2.1.20.tar.gz"
+download_url = "https://github.com/DNSCrypt/dnscrypt-proxy/releases/download/2.1.21/dnscrypt-proxy-linux_arm64-2.1.21.tar.gz"
 
 [upx]
 # UPX is used to compress the DNSCrypt binary to save space on the router.

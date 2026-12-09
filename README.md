@@ -5,7 +5,7 @@
 [![Semgrep CE](https://img.shields.io/github/actions/workflow/status/unflawed-code/route10-dnscrypt-proxy/semgrep-ce.yml?label=Semgrep%20CE)](https://github.com/unflawed-code/route10-dnscrypt-proxy/actions/workflows/semgrep-ce.yml)
 [![FileScan.IO Scan](https://img.shields.io/github/actions/workflow/status/unflawed-code/route10-dnscrypt-proxy/filescan-scan.yml?label=FileScan.IO%20Scan)](https://github.com/unflawed-code/route10-dnscrypt-proxy/actions/workflows/filescan-scan.yml)
 
-A specialized deployment of DNSCrypt-proxy (v2.1.20) optimized for the Alta Labs Route10 router environment.
+A specialized deployment of DNSCrypt-proxy (v2.1.21) optimized for the Alta Labs Route10 router environment.
 
 ## Custom Features
 
