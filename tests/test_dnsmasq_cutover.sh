@@ -279,6 +279,30 @@ else
     assert_eq "0" "$BUILD_RUN_CONFIG_CALLS" "main does not build config or start dnscrypt before clock is sane"
 fi
 
+reset_main_state
+RACE_MARKER="${TMPDIR:-/tmp}/dnscrypt-start-race-$$"
+rm -f "$RACE_MARKER"
+ps() {
+    if [ -f "$RACE_MARKER" ]; then
+        echo "123 root dnscrypt-proxy -config /tmp/dnscrypt-proxy.run.toml"
+    else
+        : > "$RACE_MARKER"
+    fi
+    return 0
+}
+netstat() {
+    if [ -f "$RACE_MARKER" ]; then
+        echo "tcp 0 0 127.0.0.1:5059 0.0.0.0:* LISTEN"
+    fi
+    return 0
+}
+if wait_for_dnscrypt_bind; then
+    say_pass "wait_for_dnscrypt_bind tolerates a startup race before the process appears"
+else
+    say_fail "wait_for_dnscrypt_bind should not fail on a transient startup race"
+fi
+rm -f "$RACE_MARKER"
+
 if [ "$FAIL" -eq 0 ]; then
     echo -e "\n${GREEN}=== ALL TESTS PASSED ===${NC}"
     exit 0

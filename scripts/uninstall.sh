@@ -59,7 +59,7 @@ cleanup_post_cfg_hook() {
 
 cleanup_cron_entries() {
     [ -f "$CRON_FILE" ] || return 0
-    grep -Fv "proxy.sh update-filters" "$CRON_FILE" | grep -Fv "update-filters.sh -f" | grep -Fv "proxy.sh updater check" | grep -Fv "updater.sh check" > "${CRON_FILE}.tmp" || true
+    grep -Fv "proxy.sh watchdog" "$CRON_FILE" | grep -Fv "proxy.sh update-filters" | grep -Fv "update-filters.sh -f" | grep -Fv "proxy.sh updater check" | grep -Fv "updater.sh check" > "${CRON_FILE}.tmp" || true
     if [ -f "${CRON_FILE}.tmp" ]; then
         mv "${CRON_FILE}.tmp" "$CRON_FILE"
         /etc/init.d/cron restart >/dev/null 2>&1 || true

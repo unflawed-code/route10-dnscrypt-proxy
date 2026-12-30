@@ -14,6 +14,7 @@ Commands:
   start [args...]           Run scripts/start.sh
   updater [args...]         Run scripts/updater.sh
   update-filters [args...]  Run scripts/update-filters.sh
+  watchdog                  Run scripts/watchdog.sh
   uninstall [args...]       Run scripts/uninstall.sh
 EOF
 }
@@ -34,6 +35,9 @@ case "$cmd" in
         ;;
     update-filters|update-filters.sh|filters)
         exec /bin/ash "${SCRIPTS_DIR}/update-filters.sh" "$@"
+        ;;
+    watchdog|watchdog.sh)
+        exec /bin/ash "${SCRIPTS_DIR}/watchdog.sh" "$@"
         ;;
     uninstall|uninstall.sh)
         exec /bin/ash "${SCRIPTS_DIR}/uninstall.sh" "$@"

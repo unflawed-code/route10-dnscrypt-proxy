@@ -1,4 +1,4 @@
-/var/log/dnscrypt-proxy.log /var/log/dnscrypt-blocked.log {
+/var/log/dnscrypt-proxy.log /var/log/dnscrypt-blocked.log /var/log/dnscrypt-proxy-watchdog.log {
     maxsize 1M
     rotate 1
     copytruncate

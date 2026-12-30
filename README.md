@@ -64,6 +64,12 @@ Both main scripts support a `-f` (force) flag for specific maintenance tasks:
 - **Behavior**: Compares the installed version with the latest published release tag. If a newer version exists, the updater downloads the release archive, preserves local custom configuration files, reruns `setup.sh` (omitting binary download if the version has not changed), and restarts the service.
 - **Use Case**: Use this for a normal manual update check or to verify that auto-update would succeed.
 
+### `proxy.sh watchdog`
+
+- **Action**: Health check and automatic repair.
+- **Behavior**: Runs every minute from cron. It checks that `dnscrypt-proxy` is running, listening on port `5059`, and that `dnsmasq` uses `127.0.0.1#5059`. It also checks that queries resolve, once every 5 minutes. Two failed query checks are needed before a restart. Repairs are limited to one action every 5 minutes to avoid repeated restarts during a WAN outage. If a check fails, it starts or restarts the proxy and repairs the `dnsmasq` cutover.
+- **Use Case**: Recover automatically after a crash or a firmware reset that changes `dnsmasq`.
+
 ### `proxy.sh updater force`
 
 - **Action**: Force an update cycle.

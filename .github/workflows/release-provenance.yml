@@ -51,6 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           bash tests/test_dnsmasq_cutover.sh
+          bash tests/test_watchdog.sh
           sh tests/test_toml_merge.sh
           sh tests/test_signature_verify.sh
 

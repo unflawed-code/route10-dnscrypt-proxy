@@ -5,7 +5,7 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-VERSION="v3.4.4"
+VERSION="v3.4.5"
 CRON_FILE="/etc/crontabs/root"
 UPDATER_CRON=""
 FILTER_CRON=""
@@ -115,6 +115,7 @@ FILTER_UPDATE_CRON="$(cron_or_default "$FILTER_UPDATE_CRON" "0 4 * * *" "setting
 UPDATER_CHECK_CRON="$(cron_or_default "$UPDATER_CHECK_CRON" "35 4 * * *" "settings.updater_check_cron")"
 UPDATER_CRON="$UPDATER_CHECK_CRON /bin/ash $SCRIPT_DIR/proxy.sh updater check >/dev/null 2>&1"
 FILTER_CRON="$FILTER_UPDATE_CRON /bin/ash $SCRIPT_DIR/proxy.sh update-filters -f >/dev/null 2>&1"
+WATCHDOG_CRON="* * * * * /bin/ash $SCRIPT_DIR/proxy.sh watchdog >/dev/null 2>&1"
 
 is_enabled() {
     case "${1:-0}" in
@@ -290,7 +291,8 @@ fi
 
 # Replace legacy cron entries with canonical proxy cron entries
 if [ -f "$CRON_FILE" ]; then
-    grep -Fv "proxy.sh updater check" "$CRON_FILE" 2>/dev/null | \
+    grep -Fv "proxy.sh watchdog" "$CRON_FILE" 2>/dev/null | \
+        grep -Fv "proxy.sh updater check" | \
         grep -Fv "updater.sh check" | \
         grep -Fv "proxy.sh update-filters" | \
         grep -Fv "update-filters.sh -f" > "${CRON_FILE}.tmp" || true
@@ -298,6 +300,7 @@ if [ -f "$CRON_FILE" ]; then
         echo "$UPDATER_CRON" >> "${CRON_FILE}.tmp"
     fi
     echo "$FILTER_CRON" >> "${CRON_FILE}.tmp"
+    echo "$WATCHDOG_CRON" >> "${CRON_FILE}.tmp"
     if ! cmp -s "$CRON_FILE" "${CRON_FILE}.tmp" 2>/dev/null; then
         mv "${CRON_FILE}.tmp" "$CRON_FILE"
         /etc/init.d/cron restart >/dev/null 2>&1 || true

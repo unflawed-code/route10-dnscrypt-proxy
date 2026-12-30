@@ -15,7 +15,7 @@ SCRIPT_DIR="$PROJECT_DIR"
 SCRIPTS_DIR="$PROJECT_DIR/scripts"
 LOG_FILE=/var/log/dnscrypt-proxy.log
 PORT=5059
-VERSION="v3.4.4"
+VERSION="v3.4.5"
 RUN_CONFIG="/tmp/dnscrypt-proxy/dnscrypt-proxy.run.toml"
 DNSMASQ_SECTION="dhcp.@dnsmasq[0]"
 DNSMASQ_SERVICE="${DNSMASQ_SERVICE:-/etc/init.d/dnsmasq}"
@@ -268,6 +268,7 @@ setup_cron_job() {
     local cron_file="/etc/crontabs/root"
     local filter_job_cmd="/bin/ash $PROJECT_DIR/proxy.sh update-filters -f >/dev/null 2>&1"
     local updater_job_cmd="/bin/ash $PROJECT_DIR/proxy.sh updater check >/dev/null 2>&1"
+    local watchdog_job_cmd="/bin/ash $PROJECT_DIR/proxy.sh watchdog >/dev/null 2>&1"
     local filter_job_schedule="${FILTER_UPDATE_CRON:-0 4 * * *}"
     local updater_job_schedule="${UPDATER_CHECK_CRON:-35 4 * * *}"
     local changed=0
@@ -279,6 +280,13 @@ setup_cron_job() {
         sed -i "\|update-filters.sh -f|d" "$cron_file" 2>/dev/null || true
         log "Configuring cron job for filter updates ($filter_job_schedule)..."
         echo "$filter_job_schedule $filter_job_cmd" >> "$cron_file"
+        changed=1
+    fi
+
+    if ! grep -Fxq "* * * * * $watchdog_job_cmd" "$cron_file"; then
+        sed -i "\|proxy.sh watchdog|d" "$cron_file" 2>/dev/null || true
+        log "Configuring cron job for DNSCrypt watchdog..."
+        echo "* * * * * $watchdog_job_cmd" >> "$cron_file"
         changed=1
     fi
 
@@ -328,7 +336,9 @@ wait_for_sane_clock() {
 }
 
 wait_for_dnscrypt_bind() {
-    local max_retries=3
+    # netprobe_timeout is 60 seconds, so allow up to 100 seconds for the
+    # port to appear when the WAN is still coming up at boot.
+    local max_retries=20
     local retry=0
 
     while [ "$retry" -lt "$max_retries" ]; do
@@ -336,10 +346,16 @@ wait_for_dnscrypt_bind() {
             return 0
         fi
         if ! ps | grep -q "[d]nscrypt-proxy -config"; then
-            return 1
+            # At boot the backgrounded process may not have exec'd yet. Recheck
+            # after a short wait before treating it as an early exit.
+            sleep 5
+            if ! ps | grep -q "[d]nscrypt-proxy -config"; then
+                return 1
+            fi
+            continue
         fi
         log "Waiting for dnscrypt-proxy to bind to port $PORT (Attempt $((retry + 1))/$max_retries)..."
-        sleep 3
+        sleep 5
         retry=$((retry + 1))
     done
 
