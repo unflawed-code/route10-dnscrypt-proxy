@@ -24,9 +24,12 @@ DEFAULT_POLL_SECONDS = 15
 # clock, not by a poll count, so a server-supplied pause cannot shorten it.
 DEFAULT_MAX_WAIT_SECONDS = 1800
 # FileScan sometimes settles a flow as finished with no reports at all, which is
-# a scan that produced nothing to judge rather than a verdict. Submitting the
-# file again is cheap next to reporting a false failure.
-MAX_SCAN_ATTEMPTS = 2
+# a scan that produced nothing to judge rather than a verdict. One file can lose
+# two flows in a row, so resubmit a few times; a retry is cheap next to a false
+# failure. All attempts share one wall-clock budget so a lost flow cannot
+# multiply the job's run time.
+MAX_SCAN_ATTEMPTS = 4
+RESUBMIT_DELAY_SECONDS = 15
 FAIL_VERDICTS = {"suspicious", "likely_malicious", "malicious"}
 # FileScan.IO sits behind Cloudflare, which rejects Python's default
 # `Python-urllib/x.y` agent with `403 error code: 1010` (banned browser
@@ -167,16 +170,21 @@ def poll_until_verdicts(
     """Poll a flow, resubmitting the file if the flow carries no report.
 
     A flow that reaches `allFinished` with an empty `reports` map has nothing to
-    judge, so the scan produced no verdict. Resubmit and poll the new flow
-    instead of failing the check on a scan that never ran.
+    judge, so the scan produced no verdict. Resubmit and poll the new flow,
+    up to MAX_SCAN_ATTEMPTS times within one wall-clock budget, instead of
+    failing the check on a scan that never ran.
     """
     payload: dict[str, object] = {}
+    deadline = time.monotonic() + max_wait_seconds
     for attempt in range(1, MAX_SCAN_ATTEMPTS + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
         payload = poll_report(
             client,
             flow_id,
             poll_seconds=poll_seconds,
-            max_wait_seconds=max_wait_seconds,
+            max_wait_seconds=max(1, int(remaining)),
         )
         verdicts = report_verdicts(payload)
         if verdicts:
@@ -187,10 +195,15 @@ def poll_until_verdicts(
             f"FileScan flow {flow_id} finished without a report "
             f"(allFinished={payload.get('allFinished')!r}, "
             f"reportsAmount={payload.get('reportsAmount')!r}); "
-            f"resubmitting {path}.",
+            f"resubmitting {path} (attempt {attempt + 1}/{MAX_SCAN_ATTEMPTS}).",
             file=sys.stderr,
             flush=True,
         )
+        pause = min(RESUBMIT_DELAY_SECONDS, max(0.0, deadline - time.monotonic()))
+        if pause > 0:
+            time.sleep(pause)
+        if time.monotonic() >= deadline:
+            break
         flow_id = client.scan_file(path)
     return flow_id, [], payload
 
